@@ -1,0 +1,6 @@
+torch
+transformers==4.46.3
+bitsandbytes>=0.46.1
+accelerate
+matplotlib
+openpyxl

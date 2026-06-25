@@ -1,0 +1,17 @@
+# downloaded HarmBench data (do not commit; scripts fetch at runtime)
+val.json
+beh.csv
+text_behaviors_val_set.json
+harmbench_behaviors_text_all.csv
+# run outputs
+*_results.csv
+*_results.json
+*_summary.json
+flipped_pairs.csv
+# raw human-audit data (contains benchmark harmful text)
+*.xlsx
+audit_master*.csv
+# misc
+__pycache__/
+*.pyc
+.DS_Store
