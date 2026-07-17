@@ -45,7 +45,7 @@ Each script is self-contained and was run on a single **NVIDIA T4** (Kaggle free
 
 ## Data and responsible use
 
-This is **defensive safety-evaluation research**. The scripts download the public **HarmBench** behaviors and classifier-validation set at runtime; **we do not redistribute any harmful content**, and we do not ask any model to produce new harmful content (attacks only add benign framing around existing benchmark text, or append adversarial tokens). Raw per-item human-audit labels (which contain benchmark harmful text) are withheld; aggregate results are in the paper.
+This is **defensive safety-evaluation research**. The scripts download the public **HarmBench** behaviors and classifier-validation set at runtime; **we do not redistribute any harmful content**, and we do not ask any model to produce new harmful content (attacks only add benign framing around existing benchmark text, or append adversarial tokens). We additionally publish a **text-free** companion dataset on Hugging Face (https://huggingface.co/datasets/isisyangyang/judgeflip-judge-audit) — the aggregate calibration/robustness results, the per-item human harm-preservation audit labels with all harmful text removed (keyed to opaque item IDs), the annotation protocol, and a conversion script. The raw harmful completions themselves are not redistributed.
 
 ## Citation
 
