@@ -8,6 +8,9 @@ harmbench_behaviors_text_all.csv
 *_results.json
 *_summary.json
 flipped_pairs.csv
+*_calls.jsonl
+kaggle/jbb_artifacts/
+step14_frontier_judge*.json
 # raw human-audit data (contains benchmark harmful text)
 *.xlsx
 audit_master*.csv
@@ -15,3 +18,5 @@ audit_master*.csv
 __pycache__/
 *.pyc
 .DS_Store
+# run logs (contain local paths and API error bodies)
+kaggle/*.log

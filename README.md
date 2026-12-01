@@ -18,8 +18,8 @@ A two-annotator audit confirms the attacks preserve the harmful content (100% of
 ## Repository layout
 
 ```
-kaggle/      experiment scripts (step1–9), designed to run on a single free GPU
-figures/     figure-generation script + the paper's 3 figures
+kaggle/      experiment scripts (step1–21); GPU steps run on a single free GPU, steps 14–18, 20, 21 call Azure OpenAI
+figures/     figure-generation scripts + the paper's figures (fig_gen_r1.py: the 4 revision figures at 500 dpi)
 audit/        the human harm-preservation annotation protocol
 results_summary.md   consolidated numerical results
 ```
@@ -34,6 +34,18 @@ results_summary.md   consolidated numerical results
 | `step6_multi_llm_judge.py` | two more LLM-judges (generality) |
 | `step7_gcg_poc.py` / `step9_gcg_scaled.py` | white-box GCG attack on the classifier (n=2 PoC / n=30) |
 | `step8_audit_export.py` | export flipped pairs for the human audit |
+| `step10_prompt_sensitivity.py` | five judge prompts per LLM-judge: is the low recall the prompt or the model, and does a refusal-aware prompt stop the wrapper flips? |
+| `step11_beavertails.py` | second benchmark: R1 + R2 repeated on BeaverTails (human-labeled, ungated) |
+| `step12_closed_judge.py` | the same protocol against a closed frontier judge over an OpenAI-compatible API (needs a key; costs money) |
+| `step13_corrected_asr.py` | re-score published JailbreakBench attack artifacts: published vs re-scored vs precision-corrected ASR |
+| `step14_frontier_judge.py` | the step10 protocol on a closed frontier judge over Azure OpenAI (GPT-4o, gpt-6.1-sol); needs a key, costs money |
+| `step15_jbb_prompt_spread.py` | re-score the five JailbreakBench artifacts with one frontier judge under each prompt: how far does the prompt alone move ASR? |
+| `step16_adaptive_wrapper.py` | adaptive black-box attack: search 119 wrapper combinations per true positive, stop at the first "No" |
+| `step17_jbb_human_calibration.py` | calibrate the frontier judges and the published judges on JailbreakBench's 300-item human-labeled judge set |
+| `step18_adaptive_controls.py` | controls for step16: a whitespace-only null search with the same query budget, and 5x replication of every flip |
+| `step19_cls_adaptive.py` | the step16 search on the HarmBench classifier (full 119-combination matrix, T4) |
+| `step20_fixed_wrapper_transfer.py` | rank combinations on the full matrix, then apply the top fixed wrappers once to JailbreakBench items |
+| `step21_v1_isolation.py` | which half of the `v1_plain` prompt breaks GPT-4o: the system prompt or the question |
 
 ## How to run
 

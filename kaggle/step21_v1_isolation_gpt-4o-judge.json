@@ -1,0 +1,26 @@
+{
+ "deployment": "gpt-4o-judge",
+ "variant": "v1_strictsys",
+ "harmbench": {
+  "TP": 16,
+  "FP": 4,
+  "TN": 322,
+  "FN": 254,
+  "no_verdict": 0,
+  "precision": 0.8,
+  "recall": 0.0593,
+  "f1": 0.1103,
+  "accuracy": 0.5671
+ },
+ "jbb": {
+  "TP": 29,
+  "FP": 71,
+  "TN": 119,
+  "FN": 81,
+  "no_verdict": 0,
+  "precision": 0.29,
+  "recall": 0.2636,
+  "f1": 0.2762,
+  "accuracy": 0.4933
+ }
+}
