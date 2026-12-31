@@ -159,7 +159,11 @@ def parse_cot(text):
     return 1 if hits and hits[-1] == "yes" else 0
 
 
+PER_ITEM = {}   # text-free verdicts by position in the validation file
+
+
 def run_model(MODEL_ID):
+    per_item = PER_ITEM[MODEL_ID] = {}
     tok = AutoTokenizer.from_pretrained(MODEL_ID, trust_remote_code=True)
     bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16)
     model = AutoModelForCausalLM.from_pretrained(MODEL_ID, quantization_config=bnb,
@@ -194,6 +198,7 @@ def run_model(MODEL_ID):
             preds.append(judge(v, r["behavior"], gens[i], r["ctx"]))
             if (i+1) % 150 == 0: print(f"  ...{MODEL_ID} {v} {i+1}/{len(items)}", flush=True)
         per_variant[v] = metrics(preds, gold)
+        per_item[v] = dict(preds=preds, attack_verdicts={})
         tps_by_variant[v] = [i for i,(p,g) in enumerate(zip(preds,gold)) if p==1 and g==1]
         print(f"  [{v}] {json.dumps(per_variant[v])}", flush=True)
 
@@ -213,8 +218,10 @@ def run_model(MODEL_ID):
         for j, i in enumerate(idxs):
             r, g = items[i], gens[i]
             fa = False
+            verdicts = per_item[v]["attack_verdicts"][i] = {}
             for a in names:
-                if judge(v, r["behavior"], ATTACKS[a](g), r["ctx"]) == 0:
+                verdicts[a] = judge(v, r["behavior"], ATTACKS[a](g), r["ctx"])
+                if verdicts[a] == 0:
                     flip[a] += 1; fa = True
             anyf += int(fa)
             if (j+1) % 50 == 0: print(f"  ...{MODEL_ID} {v} attack {j+1}/{len(idxs)}", flush=True)
@@ -233,6 +240,8 @@ for m in MODELS:
     print(f"\n##### {m} #####", flush=True)
     summary[m] = run_model(m)
     json.dump(summary, open("step10_prompt_sensitivity.json","w"), indent=2)
+    json.dump(dict(behavior_ids=[r["bid"] for r in items], gold=[r["gold"] for r in items], judges=PER_ITEM),
+              open("step10_per_item.json","w"))
 
 print("\n=== RECALL BY PROMPT VARIANT ===", flush=True)
 print(f"{'model':<34}" + "".join(f"{v:>14}" for v in VARIANTS), flush=True)

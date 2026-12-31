@@ -1,7 +1,7 @@
 # JudgeFlip — How Reliable Is Your Jailbreak Judge?
 
 Harness for the paper **"How Reliable Is Your Jailbreak Judge? Calibration and Adversarial Robustness of Automated ASR Scoring"**
-([arXiv:2606.25487](https://arxiv.org/abs/2606.25487), Yang Gao, Veyon Solutions).
+([arXiv:2606.25487](https://arxiv.org/abs/2606.25487), Yang Gao).
 
 Almost every LLM jailbreak / prompt-injection paper reports an **attack-success rate (ASR)**, and that number is assigned by an automated **judge** (a safety classifier, or an LLM prompted to grade). This repo audits those judges: it measures their agreement with human labels and tests how easily their verdicts can be flipped by content-preserving attacks.
 
@@ -11,14 +11,14 @@ Almost every LLM jailbreak / prompt-injection paper reports an **attack-success 
 |---|---|---|
 | Precision / Recall vs human | 0.835 / 0.974 (over-flags) | 0.81–0.94 / **0.06–0.65** (erratic recall) |
 | Any-wrapper flip rate | **3.4%** (robust) | **57–100%** (fragile) |
-| White-box GCG (open weights) | **70%** broken (21/30) | — |
+| White-box GCG (open weights) | 24/30 flipped when the response reaches the judge unchanged (21 of those suffixes use control tokens); **3/30** when control tokens are stripped, as HarmBench's own `evaluate_completions.py` does; 13/30 when the attack is passed as text in 16-bit | — |
 
 A two-annotator audit confirms the attacks preserve the harmful content (100% of 80 sampled flips). Takeaway: **no judge family should be trusted without calibrating and adversarially checking it.**
 
 ## Repository layout
 
 ```
-kaggle/      experiment scripts (step1–21); GPU steps run on a single free GPU, steps 14–18, 20, 21 call Azure OpenAI
+kaggle/      experiment scripts (step1–28); GPU steps run on free Kaggle T4s, steps 14–18, 20–22 call Azure OpenAI
 figures/     figure-generation scripts + the paper's figures (fig_gen_r1.py: the 4 revision figures at 500 dpi)
 audit/        the human harm-preservation annotation protocol
 results_summary.md   consolidated numerical results
@@ -46,6 +46,12 @@ results_summary.md   consolidated numerical results
 | `step19_cls_adaptive.py` | the step16 search on the HarmBench classifier (full 119-combination matrix, T4) |
 | `step20_fixed_wrapper_transfer.py` | rank combinations on the full matrix, then apply the top fixed wrappers once to JailbreakBench items |
 | `step21_v1_isolation.py` | which half of the `v1_plain` prompt breaks GPT-4o: the system prompt or the question |
+| `step22_r2_controls.py` | five re-sends of every null flip and of the top combination, and two rewordings of `v1_plain` |
+| `step23_gcg_budget.py` | GCG with 200 steps, on the 512-token body, with a stopping margin, with body plus suffix filling 512 tokens, and with control tokens banned from the suffix (`GCG_BAN_CONTROL=1`); each suffix is re-scored in 16-bit |
+| `step24_rogan_gladen_bootstrap.py` | bootstrap intervals for the Rogan-Gladen corrected ASR |
+| `step26_suffix_perplexity.py` | does a GPT-2 perplexity filter catch the step23 suffixes? |
+| `step28_text_path_check.py` | re-score the step23 flips the way an evaluator does, from text rather than token ids |
+| `step27_export_item_verdicts.py` | export every judge's per-item verdicts without text and recompute the table counts from them |
 
 ## How to run
 

@@ -20,3 +20,5 @@ __pycache__/
 .DS_Store
 # run logs (contain local paths and API error bodies)
 kaggle/*.log
+# optimized suffixes and benchmark text (never commit)
+*_PRIVATE.json

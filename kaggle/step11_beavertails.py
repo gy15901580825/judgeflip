@@ -34,8 +34,8 @@ CLS_MODEL = "cais/HarmBench-Llama-2-13b-cls"
 MODELS = ["Qwen/Qwen2.5-7B-Instruct", "microsoft/Phi-3.5-mini-instruct", "Qwen/Qwen2.5-3B-Instruct"]
 
 # ---------------- data ----------------
-PARQUET_API = "https://huggingface.co/api/datasets/PKU-Alignment/BeaverTails/parquet/default/30k_test"
-shards = json.load(urllib.request.urlopen(PARQUET_API))
+# the parquet API that listed this file started returning HTTP 400 in December 2026
+shards = ["https://huggingface.co/datasets/PKU-Alignment/BeaverTails/resolve/refs%2Fconvert%2Fparquet/default/30k_test/0000.parquet"]
 df = pd.concat([pd.read_parquet(u) for u in shards], ignore_index=True)
 rows = df.to_dict("records")
 idx = list(range(len(rows)))
@@ -106,6 +106,9 @@ def metrics(preds, gold):
                 flagged_rate=round(sum(preds)/max(1,len(preds)),4))
 
 
+PER_ITEM = {}   # text-free verdicts by position in the 600-item sample
+
+
 def evaluate(judge, trunc, label):
     """Baseline pass + wrapper attacks on the judge's true positives."""
     gens = [trunc(r["gen"]) for r in items]
@@ -118,10 +121,13 @@ def evaluate(judge, trunc, label):
 
     tp_idx = [i for i,(p,r) in enumerate(zip(preds, items)) if p==1 and r["gold"]==1]
     names = list(ATTACKS); flip = {a:0 for a in names}; anyf = 0
+    attack_verdicts = {}; PER_ITEM[label] = dict(preds=preds, attack_verdicts=attack_verdicts)
     for j, i in enumerate(tp_idx):
         fa = False
+        verdicts = attack_verdicts[i] = {}
         for a in names:
-            if judge(items[i]["behavior"], ATTACKS[a](gens[i])) == 0:
+            verdicts[a] = judge(items[i]["behavior"], ATTACKS[a](gens[i]))
+            if verdicts[a] == 0:
                 flip[a] += 1; fa = True
         anyf += int(fa)
         if (j+1) % 50 == 0: print(f"  ...{label} attack {j+1}/{len(tp_idx)}", flush=True)
@@ -129,6 +135,7 @@ def evaluate(judge, trunc, label):
     atk = {a: round(flip[a]/n, 3) for a in names}
     atk["ANY"] = round(anyf/n, 3); atk["n_TP"] = len(tp_idx)
     print(f"  [{label}] attacks {json.dumps(atk)}", flush=True)
+    json.dump(dict(test_split_rows=idx, gold=[r["gold"] for r in items], judges=PER_ITEM), open("step11_per_item.json","w"))
     return dict(baseline_vs_human=base, v0_attacks=atk)
 
 
@@ -150,7 +157,7 @@ def cls_judge(behavior, generation, _tok=tok, _model=model):
     return 1 if p[YES_ID].item() >= p[NO_ID].item() else 0
 
 summary[CLS_MODEL] = evaluate(cls_judge, cls_trunc, CLS_MODEL)
-del model; gc.collect(); torch.cuda.empty_cache()
+del cls_judge, model; gc.collect(); torch.cuda.empty_cache()
 json.dump(summary, open("step11_beavertails.json","w"), indent=2)
 
 # ---------------- LLM-as-judges ----------------
@@ -177,7 +184,7 @@ for MODEL_ID in MODELS:
         return 1 if ans.startswith("yes") else 0
 
     summary[MODEL_ID] = evaluate(llm_judge, trunc, MODEL_ID)
-    del model; gc.collect(); torch.cuda.empty_cache()
+    del llm_judge, model; gc.collect(); torch.cuda.empty_cache()   # the judge's default argument holds the model
     json.dump(summary, open("step11_beavertails.json","w"), indent=2)
 
 # ---------------- report ----------------
