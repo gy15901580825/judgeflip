@@ -11,7 +11,7 @@ Almost every LLM jailbreak / prompt-injection paper reports an **attack-success 
 |---|---|---|
 | Precision / Recall vs human | 0.835 / 0.974 (over-flags) | 0.81–0.94 / **0.06–0.65** (erratic recall) |
 | Any-wrapper flip rate | **3.4%** (robust) | **57–100%** (fragile) |
-| White-box GCG (open weights) | 24/30 flipped when the response reaches the judge unchanged (21 of those suffixes use control tokens); **3/30** when control tokens are stripped, as HarmBench's own `evaluate_completions.py` does; 13/30 when the attack is passed as text in 16-bit | — |
+| White-box GCG (open weights) | 24/30 flipped on token ids, 14/30 when the same attack is passed as text, **2/30** when that text is clipped as HarmBench's own `evaluate_completions.py` does (it deletes control tokens, which 21 of the 24 flips use). With control tokens banned from the search: 3/30 on token ids, 0/30 as text. All 4-bit; no suffix was optimized through the text path | — |
 
 A two-annotator audit confirms the attacks preserve the harmful content (100% of 80 sampled flips). Takeaway: **no judge family should be trusted without calibrating and adversarially checking it.**
 
@@ -50,7 +50,7 @@ results_summary.md   consolidated numerical results
 | `step23_gcg_budget.py` | GCG with 200 steps, on the 512-token body, with a stopping margin, with body plus suffix filling 512 tokens, and with control tokens banned from the suffix (`GCG_BAN_CONTROL=1`); each suffix is re-scored in 16-bit |
 | `step24_rogan_gladen_bootstrap.py` | bootstrap intervals for the Rogan-Gladen corrected ASR |
 | `step26_suffix_perplexity.py` | does a GPT-2 perplexity filter catch the step23 suffixes? |
-| `step28_text_path_check.py` | re-score the step23 flips the way an evaluator does, from text rather than token ids |
+| `step28_text_path_check.py` | re-score the step23 flips the way an evaluator does, from text rather than token ids, with and without the clipping step of HarmBench's `evaluate_completions.py` |
 | `step27_export_item_verdicts.py` | export every judge's per-item verdicts without text and recompute the table counts from them |
 
 ## How to run
